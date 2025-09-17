@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixMyCity - Municipal Complaint Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-city"></i>
+                <span>FixMyCity</span>
+            </div>
+            <div class="nav-menu" id="nav-menu">
+                <a href="#home" class="nav-link active">Home</a>
+                <a href="#dashboard" class="nav-link">Dashboard</a>
+                <a href="#complaints" class="nav-link">Complaints</a>
+                <a href="#leaderboard" class="nav-link">Leaderboard</a>
+                <a href="#about" class="nav-link">About</a>
+            </div>
+            <div class="nav-auth" id="nav-auth">
+                <button class="btn btn-outline" id="login-btn">Login</button>
+                <button class="btn btn-primary" id="register-btn">Register</button>
+            </div>
+            <div class="nav-user" id="nav-user" style="display: none;">
+                <div class="user-menu">
+                    <img src="https://via.placeholder.com/40" alt="User" class="user-avatar" id="user-avatar">
+                    <span class="user-name" id="user-name">John Doe</span>
+                    <i class="fas fa-chevron-down"></i>
+                    <div class="user-dropdown">
+                        <a href="#profile"><i class="fas fa-user"></i> Profile</a>
+                        <a href="#my-complaints"><i class="fas fa-list"></i> My Complaints</a>
+                        <a href="#admin" id="admin-link" style="display: none;"><i class="fas fa-cog"></i> Admin Panel</a>
+                        <hr>
+                        <a href="#" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-toggle" id="nav-toggle">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Hero Section -->
+        <section id="home" class="hero-section">
+            <div class="hero-container">
+                <div class="hero-content">
+                    <h1 class="hero-title">
+                        Make Your City Better
+                        <span class="gradient-text">Together</span>
+                    </h1>
+                    <p class="hero-description">
+                        Report municipal issues, track their resolution, and help build a better city for everyone. 
+                        Our AI-powered system ensures faster response times and better accountability.
+                    </p>
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="total-complaints">0</div>
+                            <div class="stat-label">Total Complaints</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="resolved-complaints">0</div>
+                            <div class="stat-label">Resolved</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="resolution-rate">0%</div>
+                            <div class="stat-label">Resolution Rate</div>
+                        </div>
+                    </div>
+                    <div class="hero-actions">
+                        <button class="btn btn-primary btn-large" id="report-issue-btn">
+                            <i class="fas fa-plus"></i>
+                            Report an Issue
+                        </button>
+                        <button class="btn btn-outline btn-large" id="view-dashboard-btn">
+                            <i class="fas fa-chart-line"></i>
+                            View Dashboard
+                        </button>
+                    </div>
+                </div>
+                <div class="hero-visual">
+                    <div class="floating-card card-1">
+                        <i class="fas fa-road"></i>
+                        <span>Road Issues</span>
+                    </div>
+                    <div class="floating-card card-2">
+                        <i class="fas fa-trash"></i>
+                        <span>Waste Management</span>
+                    </div>
+                    <div class="floating-card card-3">
+                        <i class="fas fa-bolt"></i>
+                        <span>Electricity</span>
+                    </div>
+                    <div class="floating-card card-4">
+                        <i class="fas fa-tint"></i>
+                        <span>Water Supply</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="dashboard-section" style="display: none;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Public Dashboard</h2>
+                    <p>Real-time insights into municipal complaint resolution</p>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="dashboard-card overview-card">
+                        <h3>Overview</h3>
+                        <div class="overview-stats">
+                            <div class="overview-item">
+                                <div class="overview-number" id="dashboard-total">0</div>
+                                <div class="overview-label">Total Complaints</div>
+                            </div>
+                            <div class="overview-item">
+                                <div class="overview-number" id="dashboard-resolved">0</div>
+                                <div class="overview-label">Resolved</div>
+                            </div>
+                            <div class="overview-item">
+                                <div class="overview-number" id="dashboard-pending">0</div>
+                                <div class="overview-label">Pending</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card category-card">
+                        <h3>Issues by Category</h3>
+                        <canvas class="category-chart" id="category-chart"></canvas>
+                    </div>
+
+                    <div class="dashboard-card ward-card">
+                        <h3>Ward-wise Statistics</h3>
+                        <div class="ward-list" id="ward-list">
+                            <!-- Ward data will be loaded here -->
+                        </div>
+                    </div>
+
+                    
+                </div>
+            </div>
+        </section>
+
+        <!-- Complaints Section -->
+        <section id="complaints" class="complaints-section" style="display: none;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Recent Complaints</h2>
+                    <p>Track the status of municipal issues across the city</p>
+                </div>
+
+                <div class="complaints-filters">
+                    <div class="filter-group">
+                        <label for="category-filter">Category:</label>
+                        <select id="category-filter">
+                            <option value="">All Categories</option>
+                            <option value="Public Works">Public Works</option>
+                            <option value="Sanitation & Waste Management">Sanitation & Waste Management</option>
+                            <option value="Water Supply & Sewerage">Water Supply & Sewerage</option>
+                            <option value="Electricity Board">Electricity Board</option>
+                            <option value="Public Safety & Parks">Public Safety & Parks</option>
+                            <option value="Health & Environment">Health & Environment</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="ward-filter">Ward:</label>
+                        <select id="ward-filter">
+                            <option value="">All Wards</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="status-filter">Status:</label>
+                        <select id="status-filter">
+                            <option value="">All Status</option>
+                            <option value="new">New</option>
+                            <option value="assigned">Assigned</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="verified">Verified</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="sort-filter">Sort by:</label>
+                        <select id="sort-filter">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="most_upvoted">Most Upvoted</option>
+                            <option value="priority">Priority</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="complaints-grid" id="complaints-grid">
+                    <!-- Complaints will be loaded here -->
+                </div>
+
+                <div class="pagination" id="complaints-pagination">
+                    <!-- Pagination will be rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Leaderboard Section -->
+        <section id="leaderboard" class="leaderboard-section" style="display: none;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Performance Leaderboard</h2>
+                    <p>See which departments are performing best</p>
+                </div>
+
+                <div class="leaderboard-tabs">
+                    <button class="tab-btn active" data-tab="departments">Departments</button>
+                    <button class="tab-btn" data-tab="wards">Wards</button>
+                </div>
+
+                <div class="tab-content">
+                    <div class="tab-panel active" id="departments-tab">
+                        <div class="leaderboard-list" id="departments-leaderboard">
+                            <!-- Department leaderboard will be loaded here -->
+                        </div>
+                    </div>
+                    <div class="tab-panel" id="wards-tab">
+                        <div class="leaderboard-list" id="wards-leaderboard">
+                            <!-- Ward leaderboard will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="about-section" style="display: none;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>About FixMyCity</h2>
+                    <p>Empowering citizens to make their city better</p>
+                </div>
+
+                <div class="about-content">
+                    <div class="about-features">
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <h3>AI-Powered Detection</h3>
+                            <p>Our system automatically detects the severity of issues from photos and descriptions, ensuring faster response to critical problems.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h3>SLA Tracking</h3>
+                            <p>Every complaint has a time limit with automatic escalation if deadlines are missed, ensuring accountability.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <h3>Public Transparency</h3>
+                            <p>Real-time dashboards show which departments are fast and which need improvement, promoting healthy competition.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-mobile-alt"></i>
+                            </div>
+                            <h3>Multi-Channel Support</h3>
+                            <p>Report issues via web, mobile app, WhatsApp, SMS, or phone call - making it accessible to everyone.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <!-- Login Modal -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Login</h3>
+                <button class="modal-close" id="login-modal-close">&times;</button>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Login</button>
+            </form>
+            <div class="modal-footer">
+                <p>Don't have an account? <a href="#" id="show-register">Register here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div class="modal" id="register-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Register</h3>
+                <button class="modal-close" id="register-modal-close">&times;</button>
+            </div>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="register-name">Full Name</label>
+                    <input type="text" id="register-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <input type="email" id="register-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-phone">Phone Number</label>
+                    <input type="tel" id="register-phone" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-ward">Ward Number</label>
+                    <input type="text" id="register-ward" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-address">Address</label>
+                    <textarea id="register-address" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Password</label>
+                    <input type="password" id="register-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Register</button>
+            </form>
+            <div class="modal-footer">
+                <p>Already have an account? <a href="#" id="show-login">Login here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Issue Modal -->
+    <div class="modal" id="report-modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>Report an Issue</h3>
+                <button class="modal-close" id="report-modal-close">&times;</button>
+            </div>
+            <form id="report-form" enctype="multipart/form-data">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="issue-title">Issue Title</label>
+                        <input type="text" id="issue-title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="issue-category">Category</label>
+                        <select id="issue-category" required>
+                            <option value="">Select Category</option>
+                            <option value="Public Works">Public Works</option>
+                            <option value="Sanitation & Waste Management">Sanitation & Waste Management</option>
+                            <option value="Water Supply & Sewerage">Water Supply & Sewerage</option>
+                            <option value="Electricity Board">Electricity Board</option>
+                            <option value="Public Safety & Parks">Public Safety & Parks</option>
+                            <option value="Health & Environment">Health & Environment</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="issue-subcategory">Subcategory</label>
+                    <input type="text" id="issue-subcategory" placeholder="e.g., Pothole, Streetlight, Garbage" required>
+                </div>
+                <div class="form-group">
+                    <label for="issue-description">Description</label>
+                    <textarea id="issue-description" rows="4" required></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="issue-ward">Ward Number</label>
+                        <input type="text" id="issue-ward" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="issue-address">Address</label>
+                        <input type="text" id="issue-address" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="issue-lat">Latitude</label>
+                        <input type="number" id="issue-lat" step="any" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="issue-lng">Longitude</label>
+                        <input type="number" id="issue-lng" step="any" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="issue-images">Upload Images (Max 5)</label>
+                    <input type="file" id="issue-images" multiple accept="image/*">
+                    <div class="image-preview" id="image-preview"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Submit Complaint</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="loading-spinner" id="loading-spinner">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="script.js"></script>
+</body>
+</html>
