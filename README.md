@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FixMyCity - Municipal Complaint Management System
 
 A comprehensive municipal complaint management system with AI-powered features, multi-channel support, and real-time analytics.
@@ -308,3 +309,6 @@ This system transforms municipal complaint management from reactive to proactive
 - **Proactive Governance**: Predictive alerts prevent issues before they escalate
 
 The system creates a powerful accountability mechanism that ensures municipal services are delivered efficiently and transparently, ultimately leading to better governance and citizen satisfaction.
+=======
+# project-
+>>>>>>> 73ab290e51dae0e58580b950accc24b6c2f1cdd5
