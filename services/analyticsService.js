@@ -799,6 +799,120 @@ class AnalyticsService {
             { $sort: { period: 1 } }
         ]);
     }
+    // Get ward-specific analytics
+    async getWardAnalytics(wardId, period = '30d') {
+        let startDate;
+        switch (period) {
+            case '7d':  startDate = moment().subtract(7, 'days').toDate(); break;
+            case '90d': startDate = moment().subtract(90, 'days').toDate(); break;
+            default:    startDate = moment().subtract(30, 'days').toDate();
+        }
+
+        const complaints = await Complaint.aggregate([
+            {
+                $match: {
+                    'location.ward': parseInt(wardId) || wardId,
+                    createdAt: { $gte: startDate },
+                    isPublic: true
+                }
+            },
+            {
+                $group: {
+                    _id: '$category',
+                    total: { $sum: 1 },
+                    resolved: {
+                        $sum: { $cond: [{ $in: ['$status', ['resolved', 'verified']] }, 1, 0] }
+                    },
+                    pending: {
+                        $sum: { $cond: [{ $in: ['$status', ['new', 'assigned', 'in_progress']] }, 1, 0] }
+                    },
+                    avgResolutionTime: {
+                        $avg: {
+                            $cond: [
+                                { $in: ['$status', ['resolved', 'verified']] },
+                                { $divide: [{ $subtract: ['$resolution.resolvedAt', '$createdAt'] }, 1000 * 60 * 60] },
+                                null
+                            ]
+                        }
+                    }
+                }
+            }
+        ]);
+
+        const totals = complaints.reduce((acc, c) => {
+            acc.total += c.total;
+            acc.resolved += c.resolved;
+            acc.pending += c.pending;
+            return acc;
+        }, { total: 0, resolved: 0, pending: 0 });
+
+        return {
+            ward: wardId,
+            period,
+            summary: {
+                ...totals,
+                resolutionRate: totals.total > 0 ? (totals.resolved / totals.total) * 100 : 0
+            },
+            categories: complaints,
+            generatedAt: new Date()
+        };
+    }
+
+    // Get category-specific analytics
+    async getCategoryAnalytics(category, period = '30d') {
+        let startDate;
+        switch (period) {
+            case '7d':  startDate = moment().subtract(7, 'days').toDate(); break;
+            case '90d': startDate = moment().subtract(90, 'days').toDate(); break;
+            default:    startDate = moment().subtract(30, 'days').toDate();
+        }
+
+        const wardBreakdown = await Complaint.aggregate([
+            {
+                $match: {
+                    category,
+                    createdAt: { $gte: startDate },
+                    isPublic: true
+                }
+            },
+            {
+                $group: {
+                    _id: '$location.ward',
+                    total: { $sum: 1 },
+                    resolved: {
+                        $sum: { $cond: [{ $in: ['$status', ['resolved', 'verified']] }, 1, 0] }
+                    },
+                    avgResolutionTime: {
+                        $avg: {
+                            $cond: [
+                                { $in: ['$status', ['resolved', 'verified']] },
+                                { $divide: [{ $subtract: ['$resolution.resolvedAt', '$createdAt'] }, 1000 * 60 * 60] },
+                                null
+                            ]
+                        }
+                    }
+                }
+            },
+            { $sort: { total: -1 } }
+        ]);
+
+        const totals = wardBreakdown.reduce((acc, w) => {
+            acc.total += w.total;
+            acc.resolved += w.resolved;
+            return acc;
+        }, { total: 0, resolved: 0 });
+
+        return {
+            category,
+            period,
+            summary: {
+                ...totals,
+                resolutionRate: totals.total > 0 ? (totals.resolved / totals.total) * 100 : 0
+            },
+            wardBreakdown,
+            generatedAt: new Date()
+        };
+    }
 }
 
 module.exports = new AnalyticsService();

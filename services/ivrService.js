@@ -4,7 +4,17 @@ class IVRService {
     constructor() {
         this.accountSid = process.env.TWILIO_ACCOUNT_SID;
         this.authToken = process.env.TWILIO_AUTH_TOKEN;
-        this.twilioClient = twilio(this.accountSid, this.authToken);
+        this.twilioClient = null;
+        // Lazy-init: only create client if credentials are present
+        if (this.accountSid && this.authToken) {
+            try {
+                this.twilioClient = twilio(this.accountSid, this.authToken);
+            } catch (err) {
+                console.warn('IVR: Twilio client not initialised –', err.message);
+            }
+        } else {
+            console.warn('IVR: TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN not set – IVR features disabled');
+        }
     }
 
     // Handle incoming call
@@ -286,6 +296,10 @@ class IVRService {
 
     // Send SMS confirmation
     async sendSMSConfirmation(callSid, complaintId) {
+        if (!this.twilioClient) {
+            console.warn('IVR: Cannot send SMS confirmation – Twilio client not initialised');
+            return;
+        }
         try {
             // Get caller's phone number from call details
             const call = await this.twilioClient.calls(callSid).fetch();
@@ -313,6 +327,7 @@ class IVRService {
 
     // Handle call status updates
     async handleCallStatusUpdate(callSid, callStatus) {
+        if (!this.twilioClient) return;
         try {
             console.log(`Call ${callSid} status: ${callStatus}`);
             
@@ -328,6 +343,9 @@ class IVRService {
 
     // Get call statistics
     async getCallStatistics(startDate, endDate) {
+        if (!this.twilioClient) {
+            return { totalCalls: 0, completedCalls: 0, failedCalls: 0, averageDuration: 0 };
+        }
         try {
             const calls = await this.twilioClient.calls.list({
                 startTimeAfter: startDate,

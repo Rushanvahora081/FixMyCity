@@ -144,11 +144,8 @@
                     <div class="dashboard-card ward-card">
                         <h3>Ward-wise Statistics</h3>
                         <div class="ward-list" id="ward-list">
-                            <!-- Ward data will be loaded here -->
                         </div>
                     </div>
-
-                    
                 </div>
             </div>
         </section>
@@ -202,13 +199,9 @@
                     </div>
                 </div>
 
-                <div class="complaints-grid" id="complaints-grid">
-                    <!-- Complaints will be loaded here -->
-                </div>
+                <div class="complaints-grid" id="complaints-grid"></div>
 
-                <div class="pagination" id="complaints-pagination">
-                    <!-- Pagination will be rendered here -->
-                </div>
+                <div class="pagination" id="complaints-pagination"></div>
             </div>
         </section>
 
@@ -227,14 +220,10 @@
 
                 <div class="tab-content">
                     <div class="tab-panel active" id="departments-tab">
-                        <div class="leaderboard-list" id="departments-leaderboard">
-                            <!-- Department leaderboard will be loaded here -->
-                        </div>
+                        <div class="leaderboard-list" id="departments-leaderboard"></div>
                     </div>
                     <div class="tab-panel" id="wards-tab">
-                        <div class="leaderboard-list" id="wards-leaderboard">
-                            <!-- Ward leaderboard will be loaded here -->
-                        </div>
+                        <div class="leaderboard-list" id="wards-leaderboard"></div>
                     </div>
                 </div>
             </div>
@@ -282,9 +271,77 @@
                 </div>
             </div>
         </section>
+
+        <!-- Admin Section -->
+        <section id="admin" class="admin-section" style="display: none;">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Admin Panel</h2>
+                    <p>Manage complaints, departments, and view detailed analytics</p>
+                </div>
+
+                <div class="admin-stats" id="admin-stats">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <div class="admin-stat-info">
+                            <div class="admin-stat-number" id="admin-total">0</div>
+                            <div class="admin-stat-label">Total Complaints</div>
+                        </div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="admin-stat-info">
+                            <div class="admin-stat-number" id="admin-users">0</div>
+                            <div class="admin-stat-label">Active Users</div>
+                        </div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon"><i class="fas fa-building"></i></div>
+                        <div class="admin-stat-info">
+                            <div class="admin-stat-number" id="admin-departments">0</div>
+                            <div class="admin-stat-label">Departments</div>
+                        </div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div class="admin-stat-info">
+                            <div class="admin-stat-number" id="admin-sla">0</div>
+                            <div class="admin-stat-label">SLA Violations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-grid">
+                    <div class="admin-card">
+                        <h3>Status Breakdown</h3>
+                        <div id="admin-status-breakdown"></div>
+                    </div>
+                    <div class="admin-card">
+                        <h3>Recent Activity</h3>
+                        <div class="admin-activity-list" id="admin-recent-activity"></div>
+                    </div>
+                    <div class="admin-card full-width">
+                        <h3>Department Performance</h3>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table" id="admin-dept-table">
+                                <thead>
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Category</th>
+                                        <th>Total</th>
+                                        <th>Resolved</th>
+                                        <th>Pending</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
-    <!-- Modals -->
     <!-- Login Modal -->
     <div class="modal" id="login-modal">
         <div class="modal-content">
@@ -309,7 +366,6 @@
         </div>
     </div>
 
-    <!-- Register Modal -->
     <div class="modal" id="register-modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -349,7 +405,6 @@
         </div>
     </div>
 
-    <!-- Report Issue Modal -->
     <div class="modal" id="report-modal">
         <div class="modal-content large">
             <div class="modal-header">
@@ -413,15 +468,12 @@
         </div>
     </div>
 
-    <!-- Loading Spinner -->
     <div class="loading-spinner" id="loading-spinner">
         <div class="spinner"></div>
     </div>
 
-    <!-- Toast Notifications -->
     <div class="toast-container" id="toast-container"></div>
 
-    <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="script.js"></script>
 </body>

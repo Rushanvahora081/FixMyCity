@@ -5,7 +5,7 @@ const Complaint = require('../models/Complaint');
 
 class NotificationService {
     constructor() {
-        this.setupEmailnpTransporter();
+        this.setupEmailTransporter();
     }
 
     // Setup email transporter

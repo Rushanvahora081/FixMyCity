@@ -8,7 +8,6 @@ const http = require('http');
 const socketIo = require('socket.io');
 require('dotenv').config({ path: './config.env' });
 
-// Import routes
 const authRoutes = require('./routes/auth');
 const complaintRoutes = require('./routes/complaints');
 const userRoutes = require('./routes/users');
@@ -18,11 +17,8 @@ const publicRoutes = require('./routes/public');
 const webhookRoutes = require('./routes/webhooks');
 const analyticsRoutes = require('./routes/analytics');
 
-// Import middleware
 const errorHandler = require('./middleware/errorHandler');
 const { authenticateToken } = require('./middleware/auth');
-
-// Defer service initialization until after DB connects
 
 const app = express();
 const server = http.createServer(app);
@@ -33,12 +29,10 @@ const io = socketIo(server, {
   }
 });
 
-// Startup guards to prevent multiple listens/services under nodemon
 if (!global.__FMC_STATE__) {
   global.__FMC_STATE__ = { started: false, listening: false, servicesStarted: false };
 }
 
-// Security middleware (relax CSP to allow CDN assets and images)
 app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginResourcePolicy: { policy: 'cross-origin' }
@@ -48,7 +42,6 @@ app.use(cors({
   credentials: true
 }));
 
-// Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
@@ -56,15 +49,12 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Database connection
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/fixmycity', {
   useNewUrlParser: true,
   useUnifiedTopology: true,
@@ -72,13 +62,11 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/fixmycity
 .then(async () => {
   console.log('✅ MongoDB connected successfully');
 
-  // Initialize services that depend on DB
   try {
     const slaService = require('./services/slaService');
     const analyticsService = require('./services/analyticsService');
     const { seedDepartmentsIfEmpty } = require('./services/seedService');
     await seedDepartmentsIfEmpty();
-    // Start cron-based services explicitly
     if (!global.__FMC_STATE__.servicesStarted) {
       if (slaService && typeof slaService.start === 'function') slaService.start();
       if (analyticsService && typeof analyticsService.start === 'function') analyticsService.start();
@@ -88,7 +76,6 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/fixmycity
     console.error('Service initialization error:', e);
   }
 
-  // Start server only after DB is ready
   if (!global.__FMC_STATE__.listening) {
     let currentPort = parseInt(process.env.PORT, 10) || 3000;
 
@@ -116,7 +103,6 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/fixmycity
 })
 .catch(err => console.error('❌ MongoDB connection error:', err));
 
-// Socket.io connection handling
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
   
@@ -135,13 +121,11 @@ io.on('connection', (socket) => {
   });
 });
 
-// Make io accessible to routes
 app.use((req, res, next) => {
   req.io = io;
   next();
 });
 
-// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/users', userRoutes);
@@ -151,7 +135,6 @@ app.use('/api/public', publicRoutes);
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
-// Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'OK',
@@ -161,15 +144,12 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Serve frontend
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Error handling middleware
 app.use(errorHandler);
 
-// 404 handler
 app.use('*', (req, res) => {
   res.status(404).json({
     success: false,
@@ -177,9 +157,6 @@ app.use('*', (req, res) => {
   });
 });
 
-// Server listen moved to DB connection success above
-
-// Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('SIGTERM received. Shutting down gracefully...');
   server.close(() => {

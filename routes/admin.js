@@ -9,26 +9,20 @@ const moment = require('moment');
 
 const router = express.Router();
 
-// @route   GET /api/admin/dashboard
-// @desc    Get admin dashboard statistics
-// @access  Private (Admin only)
 router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
     const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
 
-    // Overall statistics
     const totalComplaints = await Complaint.countDocuments();
     const totalUsers = await User.countDocuments({ isActive: true });
     const totalDepartments = await Department.countDocuments({ isActive: true });
 
-    // Recent statistics (last 30 days)
     const recentComplaints = await Complaint.countDocuments({
       createdAt: { $gte: thirtyDaysAgo }
     });
 
-    // Status breakdown
     const statusBreakdown = await Complaint.aggregate([
       {
         $group: {
@@ -38,7 +32,6 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
       }
     ]);
 
-    // Category breakdown
     const categoryBreakdown = await Complaint.aggregate([
       {
         $group: {
@@ -49,7 +42,6 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
       { $sort: { count: -1 } }
     ]);
 
-    // Priority breakdown
     const priorityBreakdown = await Complaint.aggregate([
       {
         $group: {
@@ -59,7 +51,6 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
       }
     ]);
 
-    // Ward-wise statistics
     const wardStats = await Complaint.aggregate([
       {
         $group: {
@@ -81,7 +72,6 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
       { $limit: 10 }
     ]);
 
-    // Department performance
     const departmentPerformance = await Department.aggregate([
       {
         $lookup: {
@@ -117,13 +107,11 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
       { $sort: { totalComplaints: -1 } }
     ]);
 
-    // SLA violations
     const slaViolations = await Complaint.countDocuments({
       'sla.isOverdue': true,
       status: { $in: ['new', 'assigned', 'in_progress'] }
     });
 
-    // Recent activity
     const recentActivity = await Complaint.find()
       .populate('citizen', 'name')
       .populate('assignedTo.department', 'name')
@@ -161,9 +149,6 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
-// @route   GET /api/admin/analytics
-// @desc    Get detailed analytics
-// @access  Private (Admin only)
 router.get('/analytics', authenticateToken, requireAdmin, [
   query('period').optional().isIn(['7d', '30d', '90d', '1y']).withMessage('Invalid period'),
   query('type').optional().isIn(['trends', 'performance', 'geographic']).withMessage('Invalid type')
@@ -200,7 +185,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
     let analytics = {};
 
     if (type === 'trends') {
-      // Daily trends
       const dailyTrends = await Complaint.aggregate([
         {
           $match: {
@@ -225,7 +209,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
         { $sort: { '_id.year': 1, '_id.month': 1, '_id.day': 1 } }
       ]);
 
-      // Category trends
       const categoryTrends = await Complaint.aggregate([
         {
           $match: {
@@ -250,7 +233,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
         categoryTrends
       };
     } else if (type === 'performance') {
-      // Department performance over time
       const departmentPerformance = await Department.aggregate([
         {
           $lookup: {
@@ -297,7 +279,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
         { $sort: { totalComplaints: -1 } }
       ]);
 
-      // Staff performance
       const staffPerformance = await User.aggregate([
         {
           $match: {
@@ -339,7 +320,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
         staffPerformance
       };
     } else if (type === 'geographic') {
-      // Ward-wise heatmap data
       const wardHeatmap = await Complaint.aggregate([
         {
           $match: {
@@ -379,7 +359,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
         { $sort: { total: -1 } }
       ]);
 
-      // Category distribution by ward
       const categoryByWard = await Complaint.aggregate([
         {
           $match: {
@@ -430,9 +409,6 @@ router.get('/analytics', authenticateToken, requireAdmin, [
   }
 });
 
-// @route   GET /api/admin/reports
-// @desc    Generate reports
-// @access  Private (Admin only)
 router.get('/reports', authenticateToken, requireAdmin, [
   query('type').isIn(['performance', 'sla', 'department', 'monthly']).withMessage('Invalid report type'),
   query('startDate').optional().isISO8601().withMessage('Invalid start date'),
@@ -487,9 +463,6 @@ router.get('/reports', authenticateToken, requireAdmin, [
   }
 });
 
-// @route   POST /api/admin/escalate
-// @desc    Manually escalate complaint
-// @access  Private (Admin only)
 router.post('/escalate', authenticateToken, requireAdmin, [
   body('complaintId').isMongoId().withMessage('Valid complaint ID is required'),
   body('reason').trim().isLength({ min: 10 }).withMessage('Reason must be at least 10 characters'),
@@ -515,7 +488,6 @@ router.post('/escalate', authenticateToken, requireAdmin, [
       });
     }
 
-    // Update escalation
     complaint.escalation.level += 1;
     complaint.escalation.escalatedAt = new Date();
     complaint.escalation.escalatedTo = escalateTo;
@@ -523,7 +495,6 @@ router.post('/escalate', authenticateToken, requireAdmin, [
 
     await complaint.save();
 
-    // Create notification
     await Notification.create({
       user: escalateTo,
       type: 'escalation',
@@ -548,7 +519,6 @@ router.post('/escalate', authenticateToken, requireAdmin, [
   }
 });
 
-// Helper functions for reports
 async function generatePerformanceReport(start, end) {
   const totalComplaints = await Complaint.countDocuments({
     createdAt: { $gte: start, $lte: end }

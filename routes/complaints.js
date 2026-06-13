@@ -11,9 +11,8 @@ const moment = require('moment');
 
 const router = express.Router();
 
-// Normalize multipart/form-data body (e.g., location[address] -> location.address)
+// Normalize multipart/form-data body
 function normalizeComplaintBody(req) {
-  // Only normalize for multipart or when bracketed keys are present
   const b = req.body || {};
   if (b['location[address]'] || b['location.ward'] || b['location[coordinates][lat]']) {
     const latRaw = b['location[coordinates][lat]'] ?? b['location.coordinates.lat'];
@@ -27,7 +26,6 @@ function normalizeComplaintBody(req) {
       }
     };
   }
-  // Coerce numbers if sent as strings
   if (req.body?.location?.coordinates) {
     const c = req.body.location.coordinates;
     if (typeof c.lat === 'string') req.body.location.coordinates.lat = parseFloat(c.lat);
@@ -44,9 +42,6 @@ const normalizeComplaintBodyMiddleware = (req, res, next) => {
   }
 };
 
-// @route   POST /api/complaints
-// @desc    Create a new complaint
-// @access  Private (Citizens)
 router.post('/', authenticateToken, upload.array('images', 5), processImages, normalizeComplaintBodyMiddleware, [
   body('title').trim().isLength({ min: 5, max: 200 }).withMessage('Title must be 5-200 characters'),
   body('description').trim().isLength({ min: 10, max: 1000 }).withMessage('Description must be 10-1000 characters'),
@@ -59,14 +54,12 @@ router.post('/', authenticateToken, upload.array('images', 5), processImages, no
     'Health & Environment'
   ]).withMessage('Invalid category'),
   body('subcategory').trim().notEmpty().withMessage('Subcategory is required'),
-  // The next validators assume normalizeComplaintBody populated nested fields
   body('location.address').exists().bail().isString().bail().trim().isLength({ min: 3 }).withMessage('Valid address is required'),
   body('location.ward').exists().bail().trim().notEmpty().withMessage('Ward is required'),
   body('location.coordinates.lat').exists().bail().isFloat({ min: -90, max: 90 }).withMessage('Invalid latitude'),
   body('location.coordinates.lng').exists().bail().isFloat({ min: -180, max: 180 }).withMessage('Invalid longitude')
 ], async (req, res) => {
   try {
-    // Body already normalized by middleware above
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({
@@ -86,10 +79,8 @@ router.post('/', authenticateToken, upload.array('images', 5), processImages, no
       source = 'web'
     } = req.body;
 
-    // AI-based severity detection (simplified version)
     const aiSeverityScore = await detectSeverity(description, subcategory);
 
-    // Create complaint
     const complaint = new Complaint({
       citizen: req.user._id,
       title,

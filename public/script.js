@@ -1,19 +1,15 @@
-// Global variables
 let currentUser = null;
 let currentPage = 1;
 let complaintsPerPage = 12;
 let categoryChart = null;
 
-// API Configuration
 const API_BASE_URL = '/api';
 
-// Initialize the application
 document.addEventListener('DOMContentLoaded', function() {
     initializeApp();
 });
 
 async function initializeApp() {
-    // Check if user is logged in
     const token = localStorage.getItem('token');
     if (token) {
         try {
@@ -24,50 +20,33 @@ async function initializeApp() {
         }
     }
 
-    // Setup event listeners
     setupEventListeners();
-    
-    // Load initial data
     await loadPublicDashboard();
     await loadComplaints();
-    
-    // Setup navigation
     setupNavigation();
 }
 
 function setupEventListeners() {
-    // Navigation
     document.getElementById('nav-toggle').addEventListener('click', toggleMobileMenu);
-    
-    // Auth buttons
     document.getElementById('login-btn').addEventListener('click', () => showModal('login-modal'));
     document.getElementById('register-btn').addEventListener('click', () => showModal('register-modal'));
     document.getElementById('logout-btn').addEventListener('click', logout);
-    
-    // Modal controls
     document.getElementById('login-modal-close').addEventListener('click', () => hideModal('login-modal'));
     document.getElementById('register-modal-close').addEventListener('click', () => hideModal('register-modal'));
     document.getElementById('report-modal-close').addEventListener('click', () => hideModal('report-modal'));
-    
-    // Modal switching
     document.getElementById('show-register').addEventListener('click', (e) => {
         e.preventDefault();
         hideModal('login-modal');
         showModal('register-modal');
     });
-    
     document.getElementById('show-login').addEventListener('click', (e) => {
         e.preventDefault();
         hideModal('register-modal');
         showModal('login-modal');
     });
-    
-    // Forms
     document.getElementById('login-form').addEventListener('submit', handleLogin);
     document.getElementById('register-form').addEventListener('submit', handleRegister);
     document.getElementById('report-form').addEventListener('submit', handleReportIssue);
-    
-    // Hero buttons
     document.getElementById('report-issue-btn').addEventListener('click', () => {
         if (currentUser) {
             showModal('report-modal');
@@ -75,34 +54,28 @@ function setupEventListeners() {
             showModal('login-modal');
         }
     });
-    
     document.getElementById('view-dashboard-btn').addEventListener('click', () => {
         showSection('dashboard');
     });
-    
-    // Filters
     document.getElementById('category-filter').addEventListener('change', loadComplaints);
     document.getElementById('ward-filter').addEventListener('change', loadComplaints);
     document.getElementById('status-filter').addEventListener('change', loadComplaints);
     document.getElementById('sort-filter').addEventListener('change', loadComplaints);
-    // Auto-refresh is already wired: changing any filter triggers loadComplaints()
-    
-    // Leaderboard tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const tab = e.target.dataset.tab;
             switchLeaderboardTab(tab);
         });
     });
-    
-    // Image preview
     document.getElementById('issue-images').addEventListener('change', handleImagePreview);
+    document.getElementById('admin-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        showSection('admin');
+    });
 
-    // Dynamic subcategory helper based on selected category
     const categorySelect = document.getElementById('issue-category');
     if (categorySelect) {
         categorySelect.addEventListener('change', updateSubcategoryPlaceholder);
-        // initialize on load
         updateSubcategoryPlaceholder();
     }
 }
@@ -114,8 +87,6 @@ function setupNavigation() {
             e.preventDefault();
             const section = link.getAttribute('href').substring(1);
             showSection(section);
-            
-            // Update active nav link
             navLinks.forEach(l => l.classList.remove('active'));
             link.classList.add('active');
         });
@@ -131,19 +102,14 @@ function toggleMobileMenu() {
 }
 
 function showSection(sectionId) {
-    // Hide all sections
     document.querySelectorAll('section').forEach(section => {
         section.style.display = 'none';
     });
-    
-    // Show target section
     const targetSection = document.getElementById(sectionId);
     if (targetSection) {
         targetSection.style.display = 'block';
         targetSection.scrollIntoView({ behavior: 'smooth' });
     }
-    
-    // Load section-specific data
     switch (sectionId) {
         case 'dashboard':
             loadPublicDashboard();
@@ -155,10 +121,12 @@ function showSection(sectionId) {
         case 'leaderboard':
             loadLeaderboard();
             break;
+        case 'admin':
+            loadAdminDashboard();
+            break;
     }
 }
 
-// Ensure complaint filters always have listeners
 function bindComplaintFilterEvents() {
     const cat = document.getElementById('category-filter');
     const ward = document.getElementById('ward-filter');
@@ -168,13 +136,12 @@ function bindComplaintFilterEvents() {
     [cat, ward, status, sort].forEach(el => {
         if (!el) return;
         handlers.forEach(evt => {
-            el.removeEventListener(evt, loadComplaints); // avoid duplicates
+            el.removeEventListener(evt, loadComplaints);
             el.addEventListener(evt, () => loadComplaints(1));
         });
     });
 }
 
-// Authentication functions
 async function handleLogin(e) {
     e.preventDefault();
     
@@ -275,20 +242,14 @@ async function loadUserProfile() {
 
 function updateUIForUser() {
     if (currentUser) {
-        // Show user menu, hide auth buttons
         document.getElementById('nav-auth').style.display = 'none';
         document.getElementById('nav-user').style.display = 'block';
-        
-        // Update user info
         document.getElementById('user-name').textContent = currentUser.name;
         document.getElementById('user-avatar').src = currentUser.profilePicture || 'https://via.placeholder.com/40';
-        
-        // Show admin link if user is admin
         if (['admin', 'commissioner'].includes(currentUser.role)) {
             document.getElementById('admin-link').style.display = 'block';
         }
     } else {
-        // Show auth buttons, hide user menu
         document.getElementById('nav-auth').style.display = 'flex';
         document.getElementById('nav-user').style.display = 'none';
     }
@@ -301,7 +262,6 @@ function logout() {
     showToast('Logged out successfully', 'success');
 }
 
-// Modal functions
 function showModal(modalId) {
     const modal = document.getElementById(modalId);
     modal.classList.add('active');
@@ -312,12 +272,9 @@ function hideModal(modalId) {
     const modal = document.getElementById(modalId);
     modal.classList.remove('active');
     document.body.style.overflow = 'auto';
-    
-    // Reset form if it's a form modal
     const form = modal.querySelector('form');
     if (form) {
         form.reset();
-        // Clear image preview
         const imagePreview = modal.querySelector('.image-preview');
         if (imagePreview) {
             imagePreview.innerHTML = '';
@@ -325,7 +282,6 @@ function hideModal(modalId) {
     }
 }
 
-// Dashboard functions
 async function loadPublicDashboard() {
     try {
         const response = await fetch(`${API_BASE_URL}/public/dashboard`);
@@ -335,7 +291,6 @@ async function loadPublicDashboard() {
             updateDashboardStats(data.data);
             renderCategoryChart(data.data.categoryBreakdown);
             renderWardStats(data.data.wardStats);
-            renderDepartmentLeaderboard(data.data.departmentLeaderboard);
         }
     } catch (error) {
         console.error('Failed to load dashboard:', error);
@@ -344,13 +299,9 @@ async function loadPublicDashboard() {
 
 function updateDashboardStats(data) {
     const overview = data.overview;
-    
-    // Update hero stats
     document.getElementById('total-complaints').textContent = overview.totalComplaints.toLocaleString();
     document.getElementById('resolved-complaints').textContent = overview.resolvedComplaints.toLocaleString();
     document.getElementById('resolution-rate').textContent = Math.round(overview.overallResolutionRate) + '%';
-    
-    // Update dashboard stats
     document.getElementById('dashboard-total').textContent = overview.totalComplaints.toLocaleString();
     document.getElementById('dashboard-resolved').textContent = overview.resolvedComplaints.toLocaleString();
     document.getElementById('dashboard-pending').textContent = overview.pendingComplaints.toLocaleString();
@@ -360,8 +311,6 @@ function renderCategoryChart(categoryData) {
     const canvas = document.getElementById('category-chart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    
-    // Destroy existing chart
     if (categoryChart) {
         categoryChart.destroy();
     }
@@ -421,32 +370,6 @@ function renderWardStats(wardData) {
     `).join('');
 }
 
-function renderDepartmentLeaderboard(leaderboardData) {
-    const container = document.getElementById('department-leaderboard');
-    if (!container) return;
-    
-    container.innerHTML = leaderboardData.slice(0, 5).map((dept, index) => `
-        <div class="leaderboard-item">
-            <div class="leaderboard-rank rank-${index + 1}">${index + 1}</div>
-            <div class="leaderboard-info">
-                <div class="leaderboard-name">${dept.name}</div>
-                <div class="leaderboard-category">${dept.category}</div>
-            </div>
-            <div class="leaderboard-stats">
-                <div class="leaderboard-stat">
-                    <div class="leaderboard-stat-value">${Math.round(dept.resolutionRate)}%</div>
-                    <div class="leaderboard-stat-label">Resolution</div>
-                </div>
-                <div class="leaderboard-stat">
-                    <div class="leaderboard-stat-value">${dept.averageResolutionTime}h</div>
-                    <div class="leaderboard-stat-label">Avg Time</div>
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
-// Complaints functions
 async function loadComplaints(page = 1) {
     try {
         showLoading();
@@ -531,16 +454,12 @@ function renderPagination(pagination) {
     }
     
     let paginationHTML = '';
-    
-    // Previous button
     paginationHTML += `
         <button ${pagination.current === 1 ? 'disabled' : ''} 
                 onclick="loadComplaints(${pagination.current - 1})">
             <i class="fas fa-chevron-left"></i>
         </button>
     `;
-    
-    // Page numbers
     for (let i = 1; i <= pagination.pages; i++) {
         if (i === pagination.current) {
             paginationHTML += `<button class="active">${i}</button>`;
@@ -548,8 +467,6 @@ function renderPagination(pagination) {
             paginationHTML += `<button onclick="loadComplaints(${i})">${i}</button>`;
         }
     }
-    
-    // Next button
     paginationHTML += `
         <button ${pagination.current === pagination.pages ? 'disabled' : ''} 
                 onclick="loadComplaints(${pagination.current + 1})">
@@ -560,7 +477,6 @@ function renderPagination(pagination) {
     container.innerHTML = paginationHTML;
 }
 
-// Leaderboard functions
 async function loadLeaderboard() {
     await loadDepartmentLeaderboard();
     await loadWardLeaderboard();
@@ -639,20 +555,16 @@ async function loadWardLeaderboard() {
 }
 
 function switchLeaderboardTab(tab) {
-    // Update tab buttons
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('active');
     });
     document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
-    
-    // Update tab panels
     document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.remove('active');
     });
     document.getElementById(`${tab}-tab`).classList.add('active');
 }
 
-// Report issue functions
 async function handleReportIssue(e) {
     e.preventDefault();
     
@@ -666,13 +578,10 @@ async function handleReportIssue(e) {
     formData.append('description', document.getElementById('issue-description').value);
     formData.append('category', document.getElementById('issue-category').value);
     formData.append('subcategory', document.getElementById('issue-subcategory').value);
-    // Use dot-notation keys so they arrive nicely in req.body
     formData.append('location.address', document.getElementById('issue-address').value);
     formData.append('location.ward', document.getElementById('issue-ward').value);
     formData.append('location.coordinates.lat', document.getElementById('issue-lat').value);
     formData.append('location.coordinates.lng', document.getElementById('issue-lng').value);
-    
-    // Add images
     const imageInput = document.getElementById('issue-images');
     for (let i = 0; i < imageInput.files.length; i++) {
         formData.append('images', imageInput.files[i]);
@@ -690,7 +599,6 @@ async function handleReportIssue(e) {
             body: formData
         });
 
-        // Attempt to parse JSON only if server sent JSON
         let data;
         const contentType = response.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
@@ -703,7 +611,6 @@ async function handleReportIssue(e) {
         if (response.ok && data.success) {
             hideModal('report-modal');
             showToast('Complaint submitted successfully!', 'success');
-            // Refresh complaints if on complaints page
             if (document.getElementById('complaints').style.display !== 'none') {
                 loadComplaints();
             }
@@ -749,7 +656,6 @@ function removeImagePreview(button) {
     button.parentElement.remove();
 }
 
-// Update subcategory placeholder according to chosen category
 function updateSubcategoryPlaceholder() {
     const select = document.getElementById('issue-category');
     const subInput = document.getElementById('issue-subcategory');
@@ -769,7 +675,77 @@ function updateSubcategoryPlaceholder() {
     subInput.placeholder = `e.g., ${hint}`;
 }
 
-// Utility functions
+async function loadAdminDashboard() {
+    try {
+        showLoading();
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE_URL}/admin/dashboard`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            const d = data.data;
+            document.getElementById('admin-total').textContent = d.overview.totalComplaints;
+            document.getElementById('admin-users').textContent = d.overview.totalUsers;
+            document.getElementById('admin-departments').textContent = d.overview.totalDepartments;
+            document.getElementById('admin-sla').textContent = d.overview.slaViolations;
+
+            renderAdminStatusBreakdown(d.breakdowns.status);
+            renderAdminRecentActivity(d.recentActivity);
+            renderAdminDeptTable(d.departmentPerformance);
+        } else {
+            showToast(data.message || 'Failed to load admin data', 'error');
+        }
+    } catch (error) {
+        console.error('Admin dashboard error:', error);
+        showToast('Failed to load admin dashboard', 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+function renderAdminStatusBreakdown(statusData) {
+    const container = document.getElementById('admin-status-breakdown');
+    if (!container) return;
+    const colors = { new: '#06b6d4', assigned: '#f59e0b', in_progress: '#3b82f6', resolved: '#10b981', verified: '#8b5cf6' };
+    container.innerHTML = statusData.map(s => `
+        <div class="admin-status-row">
+            <span class="admin-status-badge" style="background:${colors[s._id] || '#6b7280'}">${s._id}</span>
+            <span class="admin-status-count">${s.count}</span>
+        </div>
+    `).join('');
+}
+
+function renderAdminRecentActivity(activities) {
+    const container = document.getElementById('admin-recent-activity');
+    if (!container) return;
+    container.innerHTML = activities.map(a => `
+        <div class="admin-activity-item">
+            <div class="admin-activity-id">${a.complaintId}</div>
+            <div class="admin-activity-title">${a.title}</div>
+            <div class="admin-activity-meta">
+                <span class="admin-status-badge-sm status-${a.status}">${a.status}</span>
+                <span>${formatDate(a.createdAt)}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderAdminDeptTable(departments) {
+    const tbody = document.querySelector('#admin-dept-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = departments.map(d => `
+        <tr>
+            <td>${d.name}</td>
+            <td>${d.category}</td>
+            <td>${d.totalComplaints}</td>
+            <td>${d.resolvedComplaints}</td>
+            <td>${d.pendingComplaints}</td>
+        </tr>
+    `).join('');
+}
+
 function showLoading() {
     document.getElementById('loading-spinner').classList.add('active');
 }
@@ -792,11 +768,7 @@ function showToast(message, type = 'info') {
     `;
     
     container.appendChild(toast);
-    
-    // Show toast
     setTimeout(() => toast.classList.add('show'), 100);
-    
-    // Auto remove after 5 seconds
     setTimeout(() => {
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
@@ -823,7 +795,6 @@ function formatDate(dateString) {
     });
 }
 
-// Get user's current location
 function getCurrentLocation() {
     return new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
@@ -845,13 +816,10 @@ function getCurrentLocation() {
     });
 }
 
-// Auto-fill location when user clicks on location inputs
 document.addEventListener('DOMContentLoaded', function() {
     const latInput = document.getElementById('issue-lat');
     const lngInput = document.getElementById('issue-lng');
-    
     if (latInput && lngInput) {
-        // Add click event to auto-fill location
         [latInput, lngInput].forEach(input => {
             input.addEventListener('click', async function() {
                 try {
